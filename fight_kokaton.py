@@ -1,3 +1,4 @@
+
 import os
 import random
 import sys
@@ -8,7 +9,7 @@ import pygame as pg
 
 WIDTH = 1100  # ゲームウィンドウの幅
 HEIGHT = 650  # ゲームウィンドウの高さ
-NUM_OF_BOMBS = 5
+NUM_OF_BOMBS = 5  # 【練習5】爆弾の数を設定
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -57,7 +58,7 @@ class Bird:
         self.img = __class__.imgs[(+5, 0)]
         self.rct: pg.Rect = self.img.get_rect()
         self.rct.center = xy
-        self.dire = (+5, 0)  # こうかとんの向き（初期状態は右向き）
+        self.dire = (+5, 0)  # 【追加機能4】こうかとんの向き（初期状態は右向き）
 
     def change_img(self, num: int, screen: pg.Surface):
         """
@@ -84,7 +85,7 @@ class Bird:
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
         if not (sum_mv[0] == 0 and sum_mv[1] == 0):
             self.img = __class__.imgs[tuple(sum_mv)]
-            self.dire = tuple(sum_mv)
+            self.dire = tuple(sum_mv)  # 【追加機能4】移動方向をこうかとんの向きとして保存
         screen.blit(self.img, self.rct)
 
 
@@ -97,12 +98,16 @@ class Beam:
         ビーム画像Surfaceを生成する
         引数 bird：ビームを放つこうかとん（Birdインスタンス）
         """
+        # 【追加機能4】こうかとんの向きに合わせてビームの速度を設定
         self.vx, self.vy = bird.dire
+        # 【追加機能4】ビームの回転角度を計算
         theta = math.atan2(-self.vy, self.vx)
+        # 【追加機能4】こうかとんの向きに合わせてビーム画像を回転
         self.img = pg.transform.rotozoom(
             pg.image.load("fig/beam.png"), math.degrees(theta), 1.0
         )
         self.rct = self.img.get_rect()
+        # 【追加機能4】こうかとんの向きに合わせてビームの発射位置を設定
         self.rct.centerx = bird.rct.centerx + bird.rct.width * self.vx / 5
         self.rct.centery = bird.rct.centery + bird.rct.height * self.vy / 5
 
@@ -145,6 +150,9 @@ class Bomb:
             self.vy *= -1
         self.rct.move_ip(self.vx, self.vy)
         screen.blit(self.img, self.rct)
+
+
+# 【追加機能1】スコアを表示するクラス
 class Score:
     """
     スコア表示に関するクラス
@@ -161,14 +169,15 @@ class Score:
         self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
         screen.blit(self.img, self.rct)
 
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))    
     bg_img = pg.image.load("fig/pg_bg.jpg")
     bird = Bird((300, 200))
-    bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
-    beams = []  # ビームを格納する空のリスト
-    score = Score()
+    bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]  # 【練習5】複数の爆弾を生成
+    beams = []  # 【追加機能2】複数のビームを格納する空のリスト
+    score = Score()  # 【追加機能1】スコア表示用インスタンスを生成
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -176,11 +185,11 @@ def main():
             if event.type == pg.QUIT:
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
-                # スペースキー押下でBeamクラスのインスタンス生成
+                # 【追加機能2】スペースキーを押すとビームをリストに追加
                 beams.append(Beam(bird))          
         screen.blit(bg_img, [0, 0])
 
-        bombs = [bomb for bomb in bombs if bomb is not None]
+        bombs = [bomb for bomb in bombs if bomb is not None]  # 【練習5】Noneではない爆弾だけを残す
 
         for i, bomb in enumerate(bombs):
             if bird.rct.colliderect(bomb.rct):
@@ -193,25 +202,28 @@ def main():
                 time.sleep(1)
                 return
 
+            # 【追加機能2】複数のビームと爆弾の衝突判定
             for j, beam in enumerate(beams):
                 if beam is not None and beam.rct.colliderect(bomb.rct):
                     bird.change_img(6, screen)
                     beams[j] = None
                     bombs[i] = None
-                    score.score += 1
+                    score.score += 1  # 【追加機能1】爆弾を倒したらスコアを1増やす
                     break
 
-        bombs = [bomb for bomb in bombs if bomb is not None]
+        bombs = [bomb for bomb in bombs if bomb is not None]  # 【練習5】倒された爆弾をリストから削除
                 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
+        # 【追加機能2】消えたビームをリストから削除
         beams = [beam for beam in beams if beam is not None]
         for beam in beams:
             beam.update(screen)
+        # 【追加機能2】画面外に出たビームをリストから削除
         beams = [beam for beam in beams if check_bound(beam.rct) == (True, True)] 
         for bomb in bombs:
             bomb.update(screen)
-        score.update(screen)
+        score.update(screen)  # 【追加機能1】スコアを画面に表示
         pg.display.update()
         tmr += 1
         clock.tick(50)
